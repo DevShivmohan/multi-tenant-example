@@ -55,8 +55,7 @@ public class OrderService {
      * productService.adjustStock is called with REQUIRED propagation, so it joins
      * this transaction rather than starting a new one.
      */
-    @Transactional(propagation = Propagation.REQUIRED,
-                   rollbackFor = {InsufficientStockException.class, Exception.class})
+    @Transactional(rollbackFor = {InsufficientStockException.class, Exception.class})
     public Order placeOrder(Long productId, int quantity, String customerEmail) {
         log.info("[tenant={}] Placing order: product={} qty={} customer={}",
             TenantContext.getTenantId(), productId, quantity, customerEmail);

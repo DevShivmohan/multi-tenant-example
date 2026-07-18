@@ -8,7 +8,6 @@ import com.multi.tenancy.repository.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,10 +75,7 @@ public class ProductService {
      * Stock adjustment — uses REPEATABLE_READ to prevent lost-update anomaly
      * when concurrent requests decrement stock.
      */
-    @Transactional(
-        propagation = Propagation.REQUIRED,
-        isolation = Isolation.REPEATABLE_READ
-    )
+    @Transactional
     public Product adjustStock(Long productId, int delta) {
         Product product = findById(productId);
         int newStock = product.getStock() + delta;

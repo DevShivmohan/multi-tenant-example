@@ -12,65 +12,26 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
-  # Default datasource is disabled — tenants manage their own
+
+# Bootstrap-only connection to master_db (chicken-and-egg: must be static, not in the table it manages)
+master:
   datasource:
     url: jdbc:postgresql://localhost:5432/master_db
     driver-class-name: org.postgresql.Driver
     username: postgres
     password: root
+    pool:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
 
-# Tenant datasource registry
-# In production, load this from a secrets manager / config server
 tenants:
   default-tenant: master
-  datasources:
-    master:
-      url: jdbc:postgresql://localhost:5432/master_db
-      driver-class-name: org.postgresql.Driver
-      username: postgres
-      password: root
-      pool:
-        maximum-pool-size: 10
-        minimum-idle: 2
-        connection-timeout: 30000
-        idle-timeout: 600000
-        max-lifetime: 1800000
-    tenant1:
-      url: jdbc:postgresql://localhost:5432/tenant1_db
-      driver-class-name: org.postgresql.Driver
-      username: postgres
-      password: root
-      pool:
-        maximum-pool-size: 10
-        minimum-idle: 2
-        connection-timeout: 30000
-        idle-timeout: 600000
-        max-lifetime: 1800000
-    tenant2:
-      url: jdbc:postgresql://localhost:5432/tenant2_db
-      driver-class-name: org.postgresql.Driver
-      username: postgres
-      password: root
-      pool:
-        maximum-pool-size: 10
-        minimum-idle: 2
-        connection-timeout: 30000
-        idle-timeout: 600000
-        max-lifetime: 1800000
-    tenant3:
-      url: jdbc:postgresql://localhost:5432/tenant3_db
-      driver-class-name: org.postgresql.Driver
-      username: postgres
-      password: root
-      pool:
-        maximum-pool-size: 10
-        minimum-idle: 2
-        connection-timeout: 30000
-        idle-timeout: 600000
-        max-lifetime: 1800000
 
 logging:
   level:
-    com.saas.multitenant: DEBUG
+    com.multi.tenancy: DEBUG
     org.springframework.transaction: DEBUG
     org.hibernate.SQL: DEBUG

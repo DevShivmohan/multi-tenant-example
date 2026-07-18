@@ -1,25 +1,56 @@
 package com.multi.tenancy.config;
 
 import com.multi.tenancy.context.TenantContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
 
-/**
- * Routes database connections to the correct tenant datasource
- * based on the TenantContext ThreadLocal value.
- *
- * Spring calls determineCurrentLookupKey() before every getConnection(),
- * which makes routing transparent to the rest of the application.
- */
+import javax.sql.DataSource;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class TenantDataSourceRouter extends AbstractRoutingDataSource {
 
-    private static final Logger log = LoggerFactory.getLogger(TenantDataSourceRouter.class);
+    private final Map<Object, DataSource> tenantDataSources = new ConcurrentHashMap<>();
+    private volatile DataSource defaultDataSource;
+
+    public void register(String tenantId, DataSource dataSource) {
+        tenantDataSources.put(tenantId, dataSource);
+    }
+
+    public boolean isRegistered(String tenantId) {
+        return tenantDataSources.containsKey(tenantId);
+    }
+
+    public void setDefaultTenant(String tenantId) {
+        DataSource ds = tenantDataSources.get(tenantId);
+        if (ds == null) {
+            throw new IllegalStateException("Cannot set default tenant — [" + tenantId + "] is not registered");
+        }
+        this.defaultDataSource = ds;
+    }
+
+    @Override
+    protected DataSource determineTargetDataSource() {
+        Object lookupKey = determineCurrentLookupKey();
+        DataSource ds = lookupKey != null ? tenantDataSources.get(lookupKey) : null;
+
+        if (ds == null) {
+            ds = defaultDataSource;
+        }
+        if (ds == null) {
+            throw new IllegalStateException(
+                    "No DataSource found for tenant [" + lookupKey + "] and no default is set"
+            );
+        }
+        return ds;
+    }
 
     @Override
     protected Object determineCurrentLookupKey() {
-        String tenantId = TenantContext.getTenantId();
-        log.debug("Routing datasource lookup to tenant: {}", tenantId);
-        return tenantId==null ? "master_db" : tenantId;
+        return TenantContext.getTenantId();
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        // no-op — this router manages its own map instead of the parent's static resolvedDataSources
     }
 }

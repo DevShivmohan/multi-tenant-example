@@ -45,17 +45,9 @@ public class TenantFilter implements Filter {
 
         try {
             if (!StringUtils.hasText(tenantId)) {
-                log.warn("Request to [{}] missing {} header",
-                        httpRequest.getRequestURI(), TENANT_HEADER);
-                httpResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                httpResponse.setContentType("application/json");
-                httpResponse.getWriter().write(
-                        "{\"error\":\"Missing required header: " + TENANT_HEADER + "\"}"
-                );
-                return;
-            }
-
-            TenantContext.setTenantId(tenantId.trim().toLowerCase());
+                TenantContext.setTenantId("master");
+            } else
+                TenantContext.setTenantId(tenantId.trim().toLowerCase());
             log.debug("Tenant filter set context -> {}", tenantId);
 
             chain.doFilter(request, response);
